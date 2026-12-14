@@ -1,0 +1,38 @@
+[
+  {
+    "id": "fab_001",
+    "level": 1,
+    "title": "La tortuga y la liebre",
+    "text": "Una liebre se burlaba de una tortuga por ser tan lenta. La tortuga la desafió a una carrera. La liebre, confiada, se detuvo a descansar bajo un árbol. La tortuga siguió despacio, sin parar, y llegó primero. Moraleja: la constancia vence a la prisa."
+  },
+  {
+    "id": "fab_002",
+    "level": 1,
+    "title": "El león y el ratón",
+    "text": "Un ratón despertó a un león. El león lo iba a comer, pero el ratón le pidió perdón y prometió ayudarlo algún día. El león se rió y lo soltó. Días después, el león cayó en una red. El ratón royó las cuerdas y lo liberó. Moraleja: los pequeños también pueden ayudar a los grandes."
+  },
+  {
+    "id": "fab_003",
+    "level": 2,
+    "title": "La cigarra y la hormiga",
+    "text": "En verano, la cigarra cantaba mientras la hormiga trabajaba guardando comida. Cuando llegó el invierno, la cigarra no tenía nada que comer y pidió ayuda a la hormiga. La hormiga le preguntó qué había hecho en verano. La cigarra respondió que cantaba. Entonces la hormiga le dijo que bailara ahora. Moraleja: hay que prepararse para los tiempos difíciles."
+  },
+  {
+    "id": "fab_004",
+    "level": 2,
+    "title": "El zorro y las uvas",
+    "text": "Un zorro vio un racimo de uvas colgando de una parra. Saltó varias veces pero no pudo alcanzarlas. Cansado, se alejó diciendo que las uvas estaban verdes y no valía la pena comerlas. Moraleja: a veces despreciamos lo que no podemos conseguir."
+  },
+  {
+    "id": "fab_005",
+    "level": 3,
+    "title": "El pastor y el lobo",
+    "text": "Un pastor aburrido gritaba '¡Viene el lobo!' para que los aldeanos corrieran a ayudarlo. Al principio todos iban, pero al ver que era mentira, dejaron de creerle. Un día el lobo llegó de verdad. El pastor gritó, pero nadie acudió. El lobo se llevó a muchas ovejas. Moraleja: quien miente pierde la confianza de los demás."
+  },
+  {
+    "id": "fab_006",
+    "level": 3,
+    "title": "La gallina de los huevos de oro",
+    "text": "Un granjero tenía una gallina que ponía un huevo de oro cada día. Pensó que si la abría encontraría todo el oro de una vez. La abrió y no encontró nada. Perdió la gallina y también los huevos de oro diarios. Moraleja: la codicia puede arruinar lo que ya teníamos."
+  }
+]
