@@ -4,7 +4,7 @@ import time
 from flask import Flask, request
 from twilio.twiml.messaging_response import MessagingResponse
 
-from db_turso import init_db, get_user, update_user, log_interaction
+from db import init_db, get_user, update_user, log_interaction
 from content_loader import get_next_passage, get_critical_question
 from game_engine import (
     compute_streak_bonus, score_critical_response, upgrade_level_if_ready,
