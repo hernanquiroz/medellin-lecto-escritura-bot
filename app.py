@@ -2,7 +2,7 @@
 import sqlite3
 import pandas as pd
 import streamlit as st
-from db_turso import init_db, _connect, USE_TURSO, _turso_execute
+from db import init_db, get_user, update_user, log_interaction
 
 init_db()
 
