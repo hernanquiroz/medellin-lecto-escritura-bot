@@ -3,7 +3,7 @@ import sqlite3
 import pandas as pd
 import streamlit as st
 import pandas as pd
-from db import init_db, USE_TURSO, _turso_execute, _connect
+from db import init_db, get_user, update_user, log_interaction
 
 st.set_page_config(page_title="Medellín LEO", layout="wide")
 st.title("📚 Medellín LEO — Panel de progreso")
