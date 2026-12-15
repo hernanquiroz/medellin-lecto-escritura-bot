@@ -189,3 +189,43 @@ def log_interaction(user_id, event, ref_id="", critical_score=0, ppm_proxy=0.0):
         conn.execute(sql, args)
         conn.commit()
         conn.close()
+import pandas as pd
+
+def fetch_metrics():
+    cols_expected = ["user_id", "ppm_promedio", "critico_promedio", "sesiones"]
+    sql = """
+        SELECT
+            user_id,
+            AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
+            AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
+            SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
+        FROM interactions
+        GROUP BY user_id
+    """
+    if USE_TURSO:
+        cols, rows = _turso_execute(sql)
+    else:
+        conn = _connect()
+        cur = conn.execute(sql)
+        cols = [d[0] for d in cur.description]
+        rows = [tuple(r) for r in cur.fetchall()]
+        conn.close()
+    if not rows:
+        return pd.DataFrame(columns=cols_expected)
+    return pd.DataFrame(rows, columns=cols)
+
+
+def fetch_users():
+    cols_expected = ["user_id", "points", "streak", "level"]
+    sql = "SELECT user_id, points, streak, level FROM users"
+    if USE_TURSO:
+        cols, rows = _turso_execute(sql)
+    else:
+        conn = _connect()
+        cur = conn.execute(sql)
+        cols = [d[0] for d in cur.description]
+        rows = [tuple(r) for r in cur.fetchall()]
+        conn.close()
+    if not rows:
+        return pd.DataFrame(columns=cols_expected)
+    return pd.DataFrame(rows, columns=cols)
