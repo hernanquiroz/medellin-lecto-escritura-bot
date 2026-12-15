@@ -2,31 +2,49 @@
 import sqlite3
 import pandas as pd
 import streamlit as st
+from db import init_db
 
 st.set_page_config(page_title="Medellín LEO", layout="wide")
 st.title("📚 Medellín LEO — Panel de progreso")
 
+# 1) Crear leo.db y tablas si no existen
+init_db()
+
 conn = sqlite3.connect("leo.db")
 
-metrics = pd.read_sql_query("""
-    SELECT
-        user_id,
-        AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
-        AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
-        SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
-    FROM interactions
-    GROUP BY user_id
-""", conn)
+try:
+    metrics = pd.read_sql_query("""
+        SELECT
+            user_id,
+            AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
+            AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
+            SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
+        FROM interactions
+        GROUP BY user_id
+    """, conn)
 
-users = pd.read_sql_query(
-    "SELECT user_id, points, streak, level FROM users", conn
-)
-conn.close()
+    users = pd.read_sql_query(
+        "SELECT user_id, points, streak, level FROM users", conn
+    )
+except Exception as e:
+    st.error(f"Error leyendo la base de datos: {e}")
+    st.info("Si esto persiste, verifica que Turso esté configurado (ver README).")
+    st.stop()
+finally:
+    conn.close()
 
 df = metrics.merge(users, on="user_id", how="left").fillna(0)
 
 if df.empty:
-    st.info("Aún no hay datos. Espera las primeras interacciones del bot.")
+    st.warning(
+        "La base de datos está vacía. Esto es normal si el bot aún no ha "
+        "recibido mensajes, o si el panel y el bot no comparten la misma BD. "
+        "Consulta el README para configurar Turso (BD compartida gratuita)."
+    )
+    st.info(
+        "Mientras tanto puedes probar el bot localmente:\n"
+        "`python whatsapp_bot.py` y envía mensajes con `curl`."
+    )
 else:
     c1, c2, c3 = st.columns(3)
     c1.metric("Usuarios activos", len(df))
