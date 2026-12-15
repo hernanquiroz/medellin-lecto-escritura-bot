@@ -2,37 +2,34 @@
 import sqlite3
 import pandas as pd
 import streamlit as st
-from db import init_db, get_user, update_user, log_interaction
+import pandas as pd
+from db import init_db, USE_TURSO, _turso_execute, _connect
+
+st.set_page_config(page_title="Medellín LEO", layout="wide")
+st.title("📚 Medellín LEO — Panel de progreso")
 
 init_db()
 
-if USE_TURSO:
-    cols, rows = _turso_execute("""
-        SELECT
-            user_id,
-            AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
-            AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
-            SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
-        FROM interactions
-        GROUP BY user_id
-    """)
-    metrics = pd.DataFrame(rows, columns=cols)
+query_metrics = """
+    SELECT
+        user_id,
+        AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
+        AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
+        SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
+    FROM interactions
+    GROUP BY user_id
+"""
 
+if USE_TURSO:
+    cols, rows = _turso_execute(query_metrics)
+    metrics = pd.DataFrame(rows, columns=cols)
     cols2, rows2 = _turso_execute(
         "SELECT user_id, points, streak, level FROM users"
     )
     users = pd.DataFrame(rows2, columns=cols2)
 else:
     conn = _connect()
-    metrics = pd.read_sql_query("""
-        SELECT
-            user_id,
-            AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
-            AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
-            SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
-        FROM interactions
-        GROUP BY user_id
-    """, conn)
+    metrics = pd.read_sql_query(query_metrics, conn)
     users = pd.read_sql_query(
         "SELECT user_id, points, streak, level FROM users", conn
     )
