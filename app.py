@@ -2,33 +2,41 @@
 import sqlite3
 import pandas as pd
 import streamlit as st
-from db_turso import init_db
+from db_turso import init_db, _connect, USE_TURSO, _turso_execute
 
-st.set_page_config(page_title="Medellín LEO", layout="wide")
-st.title("📚 Medellín LEO — Panel de progreso")
-
-# 1) Crear leo.db y tablas si no existen
 init_db()
-conn = _connect()  # importa _connect de db_turso
-cur = conn.cursor()
-cur.execute("""
-    SELECT
-        user_id,
-        AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
-        AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
-        SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
-    FROM interactions
-    GROUP BY user_id
-""")
-rows = cur.fetchall()
-cols = [d[0] for d in cur.description]
-metrics = pd.DataFrame(rows, columns=cols)
 
-cur.execute("SELECT user_id, points, streak, level FROM users")
-rows2 = cur.fetchall()
-cols2 = [d[0] for d in cur.description]
-users = pd.DataFrame(rows2, columns=cols2)
-conn.close()
+if USE_TURSO:
+    cols, rows = _turso_execute("""
+        SELECT
+            user_id,
+            AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
+            AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
+            SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
+        FROM interactions
+        GROUP BY user_id
+    """)
+    metrics = pd.DataFrame(rows, columns=cols)
+
+    cols2, rows2 = _turso_execute(
+        "SELECT user_id, points, streak, level FROM users"
+    )
+    users = pd.DataFrame(rows2, columns=cols2)
+else:
+    conn = _connect()
+    metrics = pd.read_sql_query("""
+        SELECT
+            user_id,
+            AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
+            AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
+            SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
+        FROM interactions
+        GROUP BY user_id
+    """, conn)
+    users = pd.read_sql_query(
+        "SELECT user_id, points, streak, level FROM users", conn
+    )
+    conn.close()
 
 df = metrics.merge(users, on="user_id", how="left").fillna(0)
 
