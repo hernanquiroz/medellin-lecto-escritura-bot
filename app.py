@@ -9,29 +9,26 @@ st.title("📚 Medellín LEO — Panel de progreso")
 
 # 1) Crear leo.db y tablas si no existen
 init_db()
+conn = _connect()  # importa _connect de db_turso
+cur = conn.cursor()
+cur.execute("""
+    SELECT
+        user_id,
+        AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
+        AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
+        SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
+    FROM interactions
+    GROUP BY user_id
+""")
+rows = cur.fetchall()
+cols = [d[0] for d in cur.description]
+metrics = pd.DataFrame(rows, columns=cols)
 
-conn = sqlite3.connect("leo.db")
-
-try:
-    metrics = pd.read_sql_query("""
-        SELECT
-            user_id,
-            AVG(CASE WHEN event='read_done' THEN ppm_proxy END) AS ppm_promedio,
-            AVG(CASE WHEN event='answer' THEN critical_score END) AS critico_promedio,
-            SUM(CASE WHEN event='answer' THEN 1 ELSE 0 END) AS sesiones
-        FROM interactions
-        GROUP BY user_id
-    """, conn)
-
-    users = pd.read_sql_query(
-        "SELECT user_id, points, streak, level FROM users", conn
-    )
-except Exception as e:
-    st.error(f"Error leyendo la base de datos: {e}")
-    st.info("Si esto persiste, verifica que Turso esté configurado (ver README).")
-    st.stop()
-finally:
-    conn.close()
+cur.execute("SELECT user_id, points, streak, level FROM users")
+rows2 = cur.fetchall()
+cols2 = [d[0] for d in cur.description]
+users = pd.DataFrame(rows2, columns=cols2)
+conn.close()
 
 df = metrics.merge(users, on="user_id", how="left").fillna(0)
 
