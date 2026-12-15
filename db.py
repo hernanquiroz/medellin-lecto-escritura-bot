@@ -1,18 +1,17 @@
-"""Capa de datos unificada: Turso HTTP (producción) o SQLite local (dev)."""
+"""Capa de datos unificada: Turso HTTP (si hay credenciales reales) o SQLite local."""
 import os
 import sqlite3
 import requests
+import pandas as pd
 from datetime import datetime, timezone
 
 DB_PATH = "leo.db"
 
 
 def _get_credentials():
-    """Lee credenciales desde Streamlit Secrets o variables de entorno."""
-    url = None
-    token = None
+    url, token = None, None
 
-    # 1) Intentar Streamlit Secrets si estamos en Streamlit Cloud
+    # Streamlit Secrets (si está en Streamlit Cloud)
     try:
         import streamlit as st
         url = st.secrets.get("TURSO_DATABASE_URL") or url
@@ -20,15 +19,19 @@ def _get_credentials():
     except Exception:
         pass
 
-    # 2) Fallback a variables de entorno (Render, local)
+    # Variables de entorno (Render / local)
     url = url or os.environ.get("TURSO_DATABASE_URL")
     token = token or os.environ.get("TURSO_AUTH_TOKEN")
 
-    # Limpiar URL si el usuario pegó /v2/pipeline por error
-    if url:
-        url = url.replace("libsql://", "https://").rstrip("/")
-        if url.endswith("/v2/pipeline"):
-            url = url[: -len("/v2/pipeline")]
+    # Ignorar placeholders de ejemplo
+    if not url or not token:
+        return None, None
+    if "tu-user" in url or "tuusuario" in url or "..." in token or len(token) < 50:
+        return None, None
+
+    url = url.replace("libsql://", "https://").rstrip("/")
+    if url.endswith("/v2/pipeline"):
+        url = url[: -len("/v2/pipeline")]
 
     return url, token
 
@@ -56,7 +59,6 @@ def _turso_execute(sql, args=None):
 
     payload = {"requests": [{"type": "execute", "stmt": stmt}]}
     r = requests.post(url, headers=headers, json=payload, timeout=15)
-
     if not r.ok:
         raise RuntimeError(f"Turso HTTP {r.status_code}: {r.text}")
 
@@ -68,7 +70,6 @@ def _turso_execute(sql, args=None):
 
 
 def _connect():
-    """Conexión SQLite local (solo si no hay Turso)."""
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
@@ -133,9 +134,7 @@ def get_user(user_id):
             return user
         return dict(zip(cols, rows[0]))
     conn = _connect()
-    row = conn.execute(
-        "SELECT * FROM users WHERE user_id = ?", (user_id,)
-    ).fetchone()
+    row = conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
     conn.close()
     if row is None:
         user = _new_user(user_id)
@@ -189,7 +188,9 @@ def log_interaction(user_id, event, ref_id="", critical_score=0, ppm_proxy=0.0):
         conn.execute(sql, args)
         conn.commit()
         conn.close()
-import pandas as pd
+
+
+# --- Funciones de lectura para el panel ---
 
 def fetch_metrics():
     cols_expected = ["user_id", "ppm_promedio", "critico_promedio", "sesiones"]
@@ -210,9 +211,12 @@ def fetch_metrics():
         cols = [d[0] for d in cur.description]
         rows = [tuple(r) for r in cur.fetchall()]
         conn.close()
-    if not rows:
-        return pd.DataFrame(columns=cols_expected)
-    return pd.DataFrame(rows, columns=cols)
+
+    df = pd.DataFrame(rows, columns=cols) if rows else pd.DataFrame(columns=cols_expected)
+    for c in ["ppm_promedio", "critico_promedio", "sesiones"]:
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+    return df
 
 
 def fetch_users():
@@ -226,6 +230,9 @@ def fetch_users():
         cols = [d[0] for d in cur.description]
         rows = [tuple(r) for r in cur.fetchall()]
         conn.close()
-    if not rows:
-        return pd.DataFrame(columns=cols_expected)
-    return pd.DataFrame(rows, columns=cols)
+
+    df = pd.DataFrame(rows, columns=cols) if rows else pd.DataFrame(columns=cols_expected)
+    for c in ["points", "streak", "level"]:
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0).astype(int)
+    return df
